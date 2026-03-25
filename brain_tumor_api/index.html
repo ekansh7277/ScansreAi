@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ScanSure AI — Brain Tumor Classifier</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      width: 100%;
+      background: linear-gradient(135deg, #1a1f2e, #0d1b2a);
+      padding: 24px 40px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 1px solid #2a3a4a;
+    }
+    header .logo { font-size: 28px; }
+    header h1 { font-size: 22px; font-weight: 700; color: #4fc3f7; }
+    header p  { font-size: 13px; color: #90a4ae; margin-top: 2px; }
+
+    main {
+      width: 100%;
+      max-width: 860px;
+      padding: 40px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* ── Upload card ── */
+    .upload-card {
+      background: #1a1f2e;
+      border: 2px dashed #2a3a4a;
+      border-radius: 16px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+    }
+    .upload-card:hover, .upload-card.drag-over {
+      border-color: #4fc3f7;
+      background: #1e2840;
+    }
+    .upload-card .icon { font-size: 52px; margin-bottom: 12px; }
+    .upload-card h2   { font-size: 18px; color: #b0bec5; margin-bottom: 6px; }
+    .upload-card p    { font-size: 13px; color: #546e7a; }
+
+    #fileInput { display: none; }
+
+    /* ── Preview ── */
+    #preview-section { display: none; }
+    .preview-wrap {
+      background: #1a1f2e;
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      gap: 24px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    #preview-img {
+      width: 220px;
+      height: 220px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 2px solid #2a3a4a;
+    }
+    .preview-info { flex: 1; min-width: 200px; }
+    .preview-info h3 { font-size: 15px; color: #90a4ae; margin-bottom: 6px; }
+    .preview-info p  { font-size: 13px; color: #546e7a; word-break: break-all; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 28px;
+      border-radius: 10px;
+      border: none;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: #4fc3f7; color: #0d1b2a; }
+    .btn-primary:hover { opacity: .88; }
+    .btn-secondary { background: #263040; color: #90a4ae; }
+    .btn-secondary:hover { background: #2e3a50; }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    .btn-row { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+
+    /* ── Spinner ── */
+    .spinner {
+      display: none;
+      width: 22px; height: 22px;
+      border: 3px solid #263040;
+      border-top-color: #4fc3f7;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Result card ── */
+    #result-section { display: none; }
+    .result-card {
+      background: #1a1f2e;
+      border-radius: 16px;
+      padding: 28px;
+    }
+    .result-card h2 { font-size: 17px; color: #90a4ae; margin-bottom: 20px; }
+
+    .verdict {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding: 18px 22px;
+      border-radius: 12px;
+      background: #0d1b2a;
+    }
+    .verdict-icon { font-size: 36px; }
+    .verdict-label { font-size: 13px; color: #546e7a; text-transform: uppercase; letter-spacing: .08em; }
+    .verdict-name  { font-size: 26px; font-weight: 700; text-transform: capitalize; }
+    .verdict-conf  { font-size: 13px; color: #90a4ae; margin-top: 2px; }
+
+    .color-glioma     { color: #ef5350; }
+    .color-meningioma { color: #ffa726; }
+    .color-notumor    { color: #66bb6a; }
+    .color-pituitary  { color: #ab47bc; }
+
+    /* ── Probability bars ── */
+    .bars { display: flex; flex-direction: column; gap: 12px; }
+    .bar-row { display: flex; align-items: center; gap: 12px; }
+    .bar-label { width: 100px; font-size: 13px; text-transform: capitalize; color: #b0bec5; }
+    .bar-track {
+      flex: 1;
+      height: 10px;
+      background: #263040;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      transition: width .6s ease;
+    }
+    .bar-pct { width: 46px; text-align: right; font-size: 13px; color: #90a4ae; }
+
+    .fill-glioma     { background: #ef5350; }
+    .fill-meningioma { background: #ffa726; }
+    .fill-notumor    { background: #66bb6a; }
+    .fill-pituitary  { background: #ab47bc; }
+
+    /* ── Description box ── */
+    .desc-box {
+      margin-top: 22px;
+      padding: 16px 20px;
+      background: #0d1b2a;
+      border-left: 4px solid #4fc3f7;
+      border-radius: 0 10px 10px 0;
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: #b0bec5;
+    }
+
+    /* ── Error ── */
+    .error-box {
+      background: #2a1a1a;
+      border: 1px solid #ef5350;
+      border-radius: 12px;
+      padding: 16px 20px;
+      color: #ef9a9a;
+      font-size: 14px;
+      display: none;
+    }
+
+    footer {
+      margin-top: auto;
+      padding: 20px;
+      font-size: 12px;
+      color: #37474f;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🧠</div>
+  <div>
+    <h1>ScanSure AI</h1>
+    <p>Brain Tumor MRI Classifier — EfficientNetB0 · 96.25% accuracy</p>
+  </div>
+</header>
+
+<main>
+
+  <!-- Upload -->
+  <div class="upload-card" id="dropZone" onclick="document.getElementById('fileInput').click()">
+    <div class="icon">🩻</div>
+    <h2>Drop your MRI scan here, or click to browse</h2>
+    <p>Supports JPEG · PNG · BMP · TIFF · WebP</p>
+    <input type="file" id="fileInput" accept="image/*" />
+  </div>
+
+  <!-- Preview -->
+  <div id="preview-section">
+    <div class="preview-wrap">
+      <img id="preview-img" src="" alt="preview" />
+      <div class="preview-info">
+        <h3>Selected file</h3>
+        <p id="file-name">—</p>
+        <p id="file-size" style="margin-top:4px">—</p>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="analyzeBtn" onclick="analyze()">
+            <span class="spinner" id="spinner"></span>
+            <span id="btn-text">🔍 Analyze</span>
+          </button>
+          <button class="btn btn-secondary" onclick="reset()">✕ Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- Result -->
+  <div id="result-section">
+    <div class="result-card">
+      <h2>📊 Classification Result</h2>
+
+      <div class="verdict" id="verdict">
+        <div class="verdict-icon" id="verdict-icon"></div>
+        <div>
+          <div class="verdict-label">Predicted class</div>
+          <div class="verdict-name" id="verdict-name"></div>
+          <div class="verdict-conf" id="verdict-conf"></div>
+        </div>
+      </div>
+
+      <div class="bars" id="bars"></div>
+
+      <div class="desc-box" id="desc-box"></div>
+    </div>
+  </div>
+
+</main>
+
+<footer>ScanSure AI · For research and educational purposes only · Not a medical device</footer>
+
+<script>
+  const API = 'http://localhost:8000/predict';
+
+  const ICONS = {
+    glioma:     '🔴',
+    meningioma: '🟠',
+    notumor:    '🟢',
+    pituitary:  '🟣',
+  };
+
+  const DESCRIPTIONS = {
+    glioma: `<b>Glioma</b> is a type of tumor that occurs in the brain and spinal cord, arising from glial cells. It is one of the most common primary brain tumors. Gliomas vary widely in aggressiveness — from slow-growing low-grade tumors to highly aggressive glioblastomas. Symptoms may include headaches, seizures, and cognitive changes. <b>Please consult a neurologist or oncologist immediately.</b>`,
+    meningioma: `<b>Meningioma</b> is a tumor that arises from the meninges — the membranes surrounding the brain and spinal cord. Most meningiomas are benign (non-cancerous) and slow-growing. Many are discovered incidentally and may not require immediate treatment. Regular monitoring with MRI is typically recommended. <b>Consult a neurosurgeon for evaluation.</b>`,
+    notumor: `<b>No tumor detected.</b> The MRI scan does not show signs of a brain tumor. However, this is an AI-based screening tool and should not replace a professional medical diagnosis. If you are experiencing neurological symptoms, please consult a qualified physician for a comprehensive evaluation.`,
+    pituitary: `<b>Pituitary tumor</b> (pituitary adenoma) is a growth that occurs in the pituitary gland at the base of the brain. Most are benign and grow slowly. They can affect hormone production and may cause vision problems, headaches, or hormonal imbalances. Treatment options include medication, surgery, or radiation. <b>Consult an endocrinologist or neurosurgeon.</b>`,
+  };
+
+  let selectedFile = null;
+
+  // ── Drag & drop ──────────────────────────────────────────────────────────
+  const dropZone = document.getElementById('dropZone');
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const f = e.dataTransfer.files[0];
+    if (f) loadFile(f);
+  });
+
+  document.getElementById('fileInput').addEventListener('change', e => {
+    if (e.target.files[0]) loadFile(e.target.files[0]);
+  });
+
+  function loadFile(file) {
+    selectedFile = file;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      document.getElementById('preview-img').src = ev.target.result;
+      document.getElementById('file-name').textContent = file.name;
+      document.getElementById('file-size').textContent = (file.size / 1024).toFixed(1) + ' KB';
+      document.getElementById('preview-section').style.display = 'block';
+      document.getElementById('result-section').style.display = 'none';
+      document.getElementById('errorBox').style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function reset() {
+    selectedFile = null;
+    document.getElementById('fileInput').value = '';
+    document.getElementById('preview-section').style.display = 'none';
+    document.getElementById('result-section').style.display = 'none';
+    document.getElementById('errorBox').style.display = 'none';
+  }
+
+  // ── Analyze ──────────────────────────────────────────────────────────────
+  async function analyze() {
+    if (!selectedFile) return;
+
+    const btn     = document.getElementById('analyzeBtn');
+    const spinner = document.getElementById('spinner');
+    const btnText = document.getElementById('btn-text');
+
+    btn.disabled      = true;
+    spinner.style.display = 'block';
+    btnText.textContent   = 'Analyzing…';
+    document.getElementById('errorBox').style.display  = 'none';
+    document.getElementById('result-section').style.display = 'none';
+
+    try {
+      const form = new FormData();
+      form.append('file', selectedFile);
+
+      const res  = await fetch(API, { method: 'POST', body: form });
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+
+      showResult(data);
+    } catch (err) {
+      const box = document.getElementById('errorBox');
+      box.textContent = '⚠️  ' + (err.message.includes('fetch')
+        ? 'Cannot reach the API. Make sure the server is running on port 8000.'
+        : err.message);
+      box.style.display = 'block';
+    } finally {
+      btn.disabled          = false;
+      spinner.style.display = 'none';
+      btnText.textContent   = '🔍 Analyze';
+    }
+  }
+
+  function showResult(data) {
+    const cls  = data.prediction;
+    const conf = (data.confidence * 100).toFixed(1);
+    const probs = data.probabilities;
+
+    // Verdict
+    document.getElementById('verdict-icon').textContent = ICONS[cls] || '⚪';
+    const nameEl = document.getElementById('verdict-name');
+    nameEl.textContent  = cls.charAt(0).toUpperCase() + cls.slice(1);
+    nameEl.className    = 'verdict-name color-' + cls;
+    document.getElementById('verdict-conf').textContent = `Confidence: ${conf}%`;
+
+    // Bars
+    const barsEl = document.getElementById('bars');
+    barsEl.innerHTML = '';
+    const order = ['glioma', 'meningioma', 'notumor', 'pituitary'];
+    order.forEach(c => {
+      const pct = ((probs[c] || 0) * 100).toFixed(1);
+      barsEl.innerHTML += `
+        <div class="bar-row">
+          <div class="bar-label">${c}</div>
+          <div class="bar-track">
+            <div class="bar-fill fill-${c}" style="width:${pct}%"></div>
+          </div>
+          <div class="bar-pct">${pct}%</div>
+        </div>`;
+    });
+
+    // Description
+    document.getElementById('desc-box').innerHTML = DESCRIPTIONS[cls] || '';
+
+    document.getElementById('result-section').style.display = 'block';
+    document.getElementById('result-section').scrollIntoView({ behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ScanSure AI — Brain Tumor Detection</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       NAV
+  ═══════════════════════════════════════════════════════════ -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span class="nav-icon">🧠</span>
+      <span class="nav-title">ScanSure<span class="accent">AI</span></span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="#hero">Home</a></li>
+      <li><a href="#upload">Diagnose</a></li>
+      <li><a href="#about">About</a></li>
+    </ul>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       HERO
+  ═══════════════════════════════════════════════════════════ -->
+  <section id="hero" class="hero">
+    <div class="hero-bg">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+    </div>
+    <div class="hero-content fade-in">
+      <div class="hero-badge">⚡ Powered by Deep Learning</div>
+      <h1 class="hero-title">
+        AI Brain Tumor<br/>
+        <span class="gradient-text">Detection System</span>
+      </h1>
+      <p class="hero-sub">
+        Upload MRI scans and receive instant AI-powered diagnosis.<br/>
+        Built on EfficientNetB0 — trained to 96% accuracy.
+      </p>
+      <div class="hero-stats">
+        <div class="stat"><span class="stat-num">96%</span><span class="stat-label">Accuracy</span></div>
+        <div class="stat-divider"></div>
+        <div class="stat"><span class="stat-num">4</span><span class="stat-label">Tumor Types</span></div>
+        <div class="stat-divider"></div>
+        <div class="stat"><span class="stat-num">&lt;1s</span><span class="stat-label">Inference</span></div>
+      </div>
+      <a href="#upload" class="btn-hero">Start Diagnosis <span>→</span></a>
+    </div>
+    <div class="hero-visual fade-in-delay">
+      <div class="brain-card">
+        <div class="brain-ring ring-1"></div>
+        <div class="brain-ring ring-2"></div>
+        <div class="brain-ring ring-3"></div>
+        <div class="brain-emoji">🧠</div>
+        <div class="scan-line"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       UPLOAD
+  ═══════════════════════════════════════════════════════════ -->
+  <section id="upload" class="section upload-section">
+    <div class="section-header">
+      <div class="section-tag">DIAGNOSIS</div>
+      <h2 class="section-title">Upload Your MRI Scan</h2>
+      <p class="section-sub">Drag & drop or select an MRI image to begin AI analysis</p>
+    </div>
+
+    <div class="upload-grid">
+
+      <!-- Drop Zone -->
+      <div class="glass-card upload-card" id="dropZone">
+        <input type="file" id="fileInput" accept="image/*" hidden />
+        <div class="drop-content" id="dropContent">
+          <div class="drop-icon">🩻</div>
+          <h3>Drop MRI scan here</h3>
+          <p>or</p>
+          <button class="btn-outline" onclick="document.getElementById('fileInput').click()">
+            Browse File
+          </button>
+          <p class="file-hint">JPEG · PNG · BMP · TIFF · WebP</p>
+        </div>
+        <div class="preview-content" id="previewContent" style="display:none">
+          <img id="previewImg" src="" alt="MRI Preview" />
+          <div class="preview-meta">
+            <p id="fileName" class="file-name-text"></p>
+            <p id="fileSize" class="file-size-text"></p>
+            <button class="btn-clear" onclick="clearFile()">✕ Remove</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Panel -->
+      <div class="action-panel">
+        <div class="glass-card info-card">
+          <h4>📋 How it works</h4>
+          <ol class="steps">
+            <li><span class="step-num">1</span> Upload an MRI brain scan image</li>
+            <li><span class="step-num">2</span> Click <b>Analyze</b> to run AI inference</li>
+            <li><span class="step-num">3</span> View detailed prediction results</li>
+          </ol>
+        </div>
+
+        <button class="btn-analyze" id="analyzeBtn" onclick="analyze()">
+          <span class="btn-spinner" id="btnSpinner"></span>
+          <span id="btnLabel">🔍 Analyze MRI</span>
+        </button>
+
+        <!-- Error -->
+        <div class="error-card" id="errorCard" style="display:none">
+          <span class="error-icon">⚠️</span>
+          <span id="errorMsg"></span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       RESULT
+  ═══════════════════════════════════════════════════════════ -->
+  <section id="result" class="section result-section" style="display:none">
+    <div class="section-header">
+      <div class="section-tag">RESULT</div>
+      <h2 class="section-title">Diagnosis Report</h2>
+    </div>
+
+    <div class="result-grid">
+
+      <!-- Verdict Card -->
+      <div class="glass-card verdict-card" id="verdictCard">
+        <div class="verdict-glow" id="verdictGlow"></div>
+        <div class="verdict-icon-wrap" id="verdictIconWrap">
+          <span id="verdictEmoji"></span>
+        </div>
+        <div class="verdict-label" id="verdictLabel"></div>
+        <div class="verdict-name"  id="verdictName"></div>
+        <div class="verdict-conf-text" id="verdictConfText"></div>
+        <p class="verdict-disclaimer">
+          This prediction is based on a trained deep learning model.<br/>
+          Always consult a qualified medical professional.
+        </p>
+      </div>
+
+      <!-- Confidence Card -->
+      <div class="glass-card confidence-card">
+        <h4 class="conf-title">Confidence Score</h4>
+
+        <!-- Circular chart -->
+        <div class="donut-wrap">
+          <canvas id="donutChart" width="200" height="200"></canvas>
+          <div class="donut-center">
+            <span id="donutPct">0%</span>
+            <span class="donut-sub">confidence</span>
+          </div>
+        </div>
+
+        <!-- Bar breakdown (multi-class) -->
+        <div class="bars-wrap" id="barsWrap"></div>
+      </div>
+
+    </div>
+
+    <!-- Explanation -->
+    <div class="glass-card explanation-card" id="explanationCard">
+      <div class="exp-icon" id="expIcon"></div>
+      <div class="exp-body">
+        <h4 id="expTitle"></h4>
+        <p  id="expText"></p>
+      </div>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn-outline" onclick="newScan()">🔄 New Scan</button>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       ABOUT
+  ═══════════════════════════════════════════════════════════ -->
+  <section id="about" class="section about-section">
+    <div class="section-header">
+      <div class="section-tag">ABOUT</div>
+      <h2 class="section-title">How the AI Works</h2>
+      <p class="section-sub">Understanding the technology behind the diagnosis</p>
+    </div>
+
+    <div class="about-grid">
+      <div class="glass-card about-card">
+        <div class="about-icon">🔬</div>
+        <h4>Brain Tumor Detection</h4>
+        <p>Brain tumors are abnormal growths of cells in the brain. Early detection through MRI imaging is critical for treatment planning and improving patient outcomes.</p>
+      </div>
+      <div class="glass-card about-card">
+        <div class="about-icon">🤖</div>
+        <h4>AI-Powered Analysis</h4>
+        <p>Our model uses EfficientNetB0, a state-of-the-art convolutional neural network, fine-tuned on thousands of labeled MRI scans to classify tumor types with high accuracy.</p>
+      </div>
+      <div class="glass-card about-card">
+        <div class="about-icon">📊</div>
+        <h4>4-Class Classification</h4>
+        <p>The model distinguishes between <b>Glioma</b>, <b>Meningioma</b>, <b>Pituitary</b> tumors, and <b>No Tumor</b> — providing granular diagnostic support.</p>
+      </div>
+      <div class="glass-card about-card">
+        <div class="about-icon">⚡</div>
+        <h4>Real-Time Inference</h4>
+        <p>Predictions are served via a FastAPI backend, delivering results in under one second. The model runs on CPU, making it accessible without specialized hardware.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       FOOTER
+  ═══════════════════════════════════════════════════════════ -->
+  <footer class="footer">
+    <div class="footer-brand">
+      <span>🧠</span> ScanSure<span class="accent">AI</span>
+    </div>
+    <p class="footer-sub">Built with AI &amp; Deep Learning · For research and educational purposes only</p>
+    <p class="footer-disclaimer">⚠️ Not a certified medical device. Always consult a licensed physician.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
